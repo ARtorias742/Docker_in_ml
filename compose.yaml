@@ -1,0 +1,109 @@
+version: "3.9"
+
+services:
+  # MLflow tracking server
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v2.11.1
+    container_name: docker-in-ml-mlflow
+    ports:
+      - "5000:5000"
+    environment:
+      - MLFLOW_TRACKING_URI=http://localhost:5000
+      - AWS_ACCESS_KEY_ID=minioadmin
+      - AWS_SECRET_ACCESS_KEY=minioadmin
+      - MLFLOW_S3_ENDPOINT_URL=http://minio:9000
+      - MLFLOW_ARTIFACT_ROOT=s3://mlflow/
+    command: >
+      mlflow server
+      --host 0.0.0.0
+      --port 5000
+      --backend-store-uri sqlite:///mlflow.db
+      --default-artifact-root s3://mlflow/
+      --artifacts-destination s3://mlflow/
+    volumes:
+      - mlflow-data:/mlflow
+    depends_on:
+      - minio
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # MinIO for artifact storage
+  minio:
+    image: minio/minio:RELEASE.2024-01-16T16-07-28Z
+    container_name: docker-in-ml-minio
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      - MINIO_ROOT_USER=minioadmin
+      - MINIO_ROOT_PASSWORD=minioadmin
+    command: server /data --console-address ":9001"
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Trainer service (runs training jobs)
+  trainer:
+    build:
+      context: .
+      target: cpu
+      args:
+        - UV_VERSION=0.2.0
+    container_name: docker-in-ml-trainer
+    environment:
+      - MLFLOW_TRACKING_URI=http://mlflow:5000
+      - MLFLOW_S3_ENDPOINT_URL=http://minio:9000
+      - AWS_ACCESS_KEY_ID=minioadmin
+      - AWS_SECRET_ACCESS_KEY=minioadmin
+      - MLFLOW_ARTIFACT_ROOT=s3://mlflow/
+      - PYTHONPATH=/workspace/src
+    volumes:
+      - ./configs:/workspace/configs:ro
+      - ./data:/workspace/data
+      - ./models:/workspace/models
+      - ./outputs:/workspace/outputs
+      - ./notebooks:/workspace/notebooks
+    command: python -m src.docker_in_ml.train --help
+    depends_on:
+      mlflow:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    profiles:
+      - training
+
+  # JupyterLab for interactive development
+  jupyter:
+    build:
+      context: .
+      target: jupyter
+    container_name: docker-in-ml-jupyter
+    ports:
+      - "8888:8888"
+    environment:
+      - JUPYTER_TOKEN=
+      - MLFLOW_TRACKING_URI=http://mlflow:5000
+      - MLFLOW_S3_ENDPOINT_URL=http://minio:9000
+      - AWS_ACCESS_KEY_ID=minioadmin
+      - AWS_SECRET_ACCESS_KEY=minioadmin
+    volumes:
+      - ./notebooks:/workspace/notebooks
+      - ./src:/workspace/src:ro
+      - ./configs:/workspace/configs:ro
+      - ./data:/workspace/data
+    depends_on:
+      mlflow:
+        condition: service_healthy
+    profiles:
+      - dev
+
+volumes:
+  mlflow-data:
+  minio-data:

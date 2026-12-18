@@ -1,0 +1,101 @@
+# Default configuration for docker-in-ml
+# All values can be overridden via command line or environment variables
+
+# Experiment
+experiment_name: "docker-in-ml"
+seed: 42
+device: "auto"  # auto, cpu, cuda
+
+# Data
+data:
+  name: "mnist"
+  root: "${workspace_dir}/data"
+  batch_size: 128
+  num_workers: 4
+  pin_memory: true
+  train_transform: "default"
+  val_transform: "default"
+  val_split: 0.1
+  download: true
+
+# Model
+model:
+  name: "simple_cnn"  # simple_cnn, resnet18, simple_mlp
+  in_channels: 1
+  num_classes: 10
+  hidden_dims: [32, 64, 128]
+  dropout: 0.25
+
+# Training
+training:
+  max_epochs: 50
+  min_epochs: 1
+  gradient_accumulation_steps: 1
+  gradient_clip_val: 1.0
+  gradient_clip_algorithm: "norm"
+
+  optimizer: "adamw"
+  learning_rate: 1e-3
+  weight_decay: 1e-4
+  betas: [0.9, 0.999]
+  eps: 1e-8
+
+  scheduler: "cosine"
+  scheduler_params: {}
+  warmup_epochs: 5
+  warmup_start_lr: 1e-6
+
+  log_every_n_steps: 50
+  val_check_interval: 1.0
+  save_top_k: 3
+  monitor: "val_loss"
+  mode: "min"
+  save_last: true
+  save_weights_only: false
+
+  early_stopping_patience: 10
+  early_stopping_min_delta: 1e-4
+
+  precision: "32"
+  accelerator: "auto"
+  devices: "auto"
+  strategy: null
+
+  default_root_dir: "${workspace_dir}/outputs"
+  experiment_name: "${experiment_name}"
+  enable_mlflow: true
+
+# Callbacks
+callbacks:
+  - type: "EarlyStopping"
+    monitor: "val_loss"
+    patience: 10
+    min_delta: 1e-4
+    mode: "min"
+    verbose: true
+
+  - type: "ModelCheckpoint"
+    dirpath: "${outputs_dir}/checkpoints"
+    filename: "epoch={epoch}-val_loss={val_loss:.4f}"
+    monitor: "val_loss"
+    mode: "min"
+    save_top_k: 3
+    save_last: true
+    save_weights_only: false
+    verbose: true
+
+  - type: "LearningRateMonitor"
+    logging_interval: "epoch"
+
+  - type: "ProgressBar"
+    refresh_rate: 1
+
+# MLflow
+mlflow:
+  tracking_uri: "http://localhost:5000"
+  experiment_name: "${experiment_name}"
+  artifact_root: "s3://mlflow/"
+
+# Logging
+log_level: "INFO"
+log_format: "json"

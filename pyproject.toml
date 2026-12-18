@@ -1,0 +1,138 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "docker-in-ml"
+version = "0.1.0"
+description = "Production-ready ML workloads in Docker with GPU support"
+readme = "README.md"
+license = {text = "GPL-3.0-or-later"}
+requires-python = ">=3.11"
+dependencies = [
+    "torch>=2.2.0",
+    "torchvision>=0.17.0",
+    "torchaudio>=2.2.0",
+    "pytorch-lightning>=2.2.0",
+    "mlflow>=2.10.0",
+    "hydra-core>=1.3.0",
+    "omegaconf>=2.3.0",
+    "pydantic>=2.6.0",
+    "pydantic-settings>=2.2.0",
+    "numpy>=1.26.0",
+    "pandas>=2.2.0",
+    "scikit-learn>=1.4.0",
+    "dvc>=3.40.0",
+    "rich>=13.7.0",
+    "loguru>=0.7.2",
+]
+
+optional-dependencies = {
+    "dev" = [
+        "pytest>=8.0.0",
+        "pytest-cov>=5.0.0",
+        "pytest-asyncio>=0.23.0",
+        "pytest-mock>=3.12.0",
+        "ruff>=0.4.0",
+        "mypy>=1.8.0",
+        "pre-commit>=3.6.0",
+        "black>=24.0.0",
+        "isort>=5.13.0",
+    ],
+    "gpu" = [
+        "nvidia-cuda-runtime-cu12>=12.0.0",
+    ],
+    "notebook" = [
+        "jupyterlab>=4.1.0",
+        "ipywidgets>=8.1.0",
+        "matplotlib>=3.8.0",
+        "seaborn>=0.13.0",
+    ],
+    "onnx" = [
+        "onnx>=1.15.0",
+        "onnxruntime>=1.17.0",
+    ],
+    "triton" = [
+        "triton>=2.2.0",
+    ],
+}
+
+[project.urls]
+Homepage = "https://github.com/ARtorias742/Docker_in_ml"
+Repository = "https://github.com/ARtorias742/Docker_in_ml"
+Issues = "https://github.com/ARtorias742/Docker_in_ml/issues"
+Documentation = "https://github.com/ARtorias742/Docker_in_ml/blob/main/docs/index.md"
+Changelog = "https://github.com/ARtorias742/Docker_in_ml/blob/main/CHANGELOG.md"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["docker_in_ml*"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+src = ["src"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "PTH", "ARG", "C4", "DTZ", "T10", "T20", "PERF", "LOG", "TRY"]
+ignore = ["ARG001", "ARG002", "TRY003"]
+preview = true
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S106", "ARG001", "ARG002"]
+"notebooks/**" = ["E402", "T201", "S101"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+skip-magic-trailing-comma = true
+
+[tool.mypy]
+python_version = "3.11"
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+check_untyped_defs = true
+no_implicit_optional = true
+strict_optional = true
+show_error_codes = true
+pretty = true
+
+[tool.mypy.overrides]
+module = [
+    "torch.*",
+    "torchvision.*",
+    "pytorch_lightning.*",
+    "mlflow.*",
+    "hydra.*",
+    "omegaconf.*",
+    "dvc.*",
+]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-ra -q --strict-markers --strict-config"
+markers = [
+    "unit: Unit tests",
+    "integration: Integration tests (require Docker)",
+    "slow: Slow tests",
+    "gpu: Tests requiring GPU",
+]
+
+[tool.coverage.run]
+source = ["src/docker_in_ml"]
+omit = ["tests/**", "**/__init__.py"]
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "def __repr__",
+    "raise NotImplementedError",
+    "if __name__ == .__main__.:",
+]
+
+[tool.pre-commit-hooks]
+# See .pre-commit-config.yaml for full config

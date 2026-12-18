@@ -1,0 +1,43 @@
+# gitleaks configuration for docker-in-ml
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Allow known test/placeholder secrets"
+paths = [
+  "(?i)^.*test.*\\.py$",
+  "(?i)^.*fixture.*\\.py$",
+  "^.github/workflows/.*\\.yml$",
+  "^README\\.md$",
+  "^CHANGELOG\\.md$",
+  "^BENCHMARKS\\.md$",
+  "^AUDIT\\.md$",
+  "^REPO_UPGRADE_PLAN.*\\.md$",
+]
+
+regexes = [
+  '''(?i)test[_-]?(key|token|secret|password)''',
+  '''(?i)example[_-]?(key|token|secret|password)''',
+  '''(?i)fake[_-]?(key|token|secret|password)''',
+  '''(?i)dummy[_-]?(key|token|secret|password)''',
+  '''(?i)placeholder[_-]?(key|token|secret|password)''',
+  '''(?i)your[_-]?(key|token|secret|password)''',
+  '''(?i)changeme[_-]?(key|token|secret|password)''',
+]
+
+strings = [
+  "test-token",
+  "fake-secret",
+  "example-key",
+  "changeme",
+  "your-api-key",
+  "sk-test",
+  "ghp_test",
+]
+
+files = [
+  ".env.example",
+  "config.yaml",
+  "LICENSE",
+]

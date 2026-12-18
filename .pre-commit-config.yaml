@@ -1,0 +1,69 @@
+# Pre-commit hooks for docker-in-ml
+# Install: pip install pre-commit && pre-commit install
+
+repos:
+  # General hooks
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.6.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-added-large-files
+        args: ["--maxkb=1024"]
+      - id: detect-private-key
+      - id: check-merge-conflict
+      - id: debug-logger-statement
+
+  # Ruff - fast Python linter
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.4.4
+    hooks:
+      - id: ruff
+        args: [--fix, --exit-non-zero-on-fix]
+      - id: ruff-format
+
+  # MyPy - static type checking
+  - repo: https://github.com/pre-commit/mirrors-mypy
+    rev: v1.9.0
+    hooks:
+      - id: mypy
+        additional_dependencies: [types-requests, types-toml]
+        args: [--strict]
+
+  # Gitleaks - secret detection
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.18.1
+    hooks:
+      - id: gitleaks
+
+  # Commit message linting
+  - repo: https://github.com/commitizen-tools/commitizen
+    rev: v3.13.0
+    hooks:
+      - id: commitizen
+        stages: [commit-msg]
+
+  # Check for TODO/FIXME comments
+  - repo: local
+    hooks:
+      - id: check-todos
+        name: Check for TODOs in non-test code
+        entry: bash -c 'grep -r "TODO\|FIXME" --include="*.py" src/ && exit 1 || exit 0'
+        language: system
+        stages: [commit]
+
+  # Verify no print statements in production code
+  - repo: local
+    hooks:
+      - id: no-print
+        name: No print statements in src
+        entry: bash -c 'grep -r "print(" --include="*.py" src/ | grep -v "logger\|loguru" && exit 1 || exit 0'
+        language: system
+        stages: [commit]
+
+# Configuration for commitizen
+[tool.commitizen]
+name = "cz_conventional_commits"
+version = "0.1.0"
+tag_format = "v$version"
