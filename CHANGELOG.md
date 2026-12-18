@@ -36,3 +36,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Initial release
 - Production-grade ML template with Docker, MLflow, DVC
+
+## [1.0.0] — production baseline
+
+### Added
+- Production-grade baseline: CI, tests, docs, licensing, and containerization.
